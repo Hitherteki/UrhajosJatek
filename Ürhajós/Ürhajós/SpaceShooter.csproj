@@ -24,6 +24,7 @@
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -55,9 +56,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
-    <Compile Include="Enemy\BossSystem.cs" />
-    <Compile Include="Enemy\MeteoriteSystem.cs" />
-    <Compile Include="Game\UpgradeSystem.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -68,12 +66,6 @@
     </Compile>
     <Compile Include="Canvas\GameCanvas.cs" />
     <Compile Include="Game\GameEntities.cs" />
-    <Compile Include="Enemy\BossPhaseSystem.cs" />
-    <Compile Include="Game\CombatFeedback.cs" />
-    <Compile Include="Game\GameSettings.cs" />
-    <Compile Include="Game\ObjectPool.cs" />
-    <Compile Include="Game\VisualLayers.cs" />
-    <Compile Include="Game\WeaponSystem.cs" />
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -108,13 +100,6 @@
   <ItemGroup />
   <ItemGroup>
     <Resource Include="Assets\Ships\ship1.png" />
-    <Resource Include="Assets\Ships\ship2.png" />
-    <Resource Include="Assets\Ships\ship3.png" />
-    <Resource Include="Assets\Ships\ship4.png" />
-    <Resource Include="Assets\Ships\ship5.png" />
-    <Resource Include="Assets\Ships\ship6.png" />
-    <Resource Include="Assets\Ships\ship7.png" />
-    <Resource Include="Assets\Ships\ship8.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
