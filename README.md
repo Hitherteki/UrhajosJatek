@@ -40,7 +40,7 @@ Egy klasszikus árkád hangulatú, 2D felülnézetes **Space Shooter** játék C
 * **Keretrendszer:** .NET / WPF (Windows Presentation Foundation)
 * **Főbb osztályok:**
   * `GameCanvas.cs` – A teljes játékciklus, ütközésvizsgálat (AABB és sugáralapú detektálás), beviteli kezelés és a `DrawingContext` alapú grafikai megjelenítés
-  * `GameEntities.cs` – Az entitások (`Bullet`, `Asteroid`, `Star`) és a játékállapotok (`GameState`) adatmodelljei[cite: 1, 2]
+  * `GameEntities.cs` – Az entitások (`Bullet`, `Asteroid`, `Star`) és a játékállapotok (`GameState`) adatmodelljei
 
 ---
 
