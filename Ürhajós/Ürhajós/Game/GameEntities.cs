@@ -8,17 +8,18 @@ namespace SpaceShooter
         Intro,
         Menu,
         Playing,
-        Paused
+        Paused,
+        GameOver
     }
 
-    public sealed class Bullet
+    public class Bullet
     {
         public double X;
         public double Y;
         public double Speed;
     }
 
-    public sealed class Asteroid
+    public class Asteroid
     {
         public double X;
         public double Y;
@@ -30,7 +31,7 @@ namespace SpaceShooter
         public Geometry Shape;
     }
 
-    public sealed class Star
+    public class Star
     {
         public double X;
         public double Y;
@@ -39,7 +40,7 @@ namespace SpaceShooter
         public int Opacity;
     }
 
-    public sealed class GameEntities
+    public class GameEntities
     {
         public List<Bullet> Bullets = new List<Bullet>();
         public List<Asteroid> Asteroids = new List<Asteroid>();

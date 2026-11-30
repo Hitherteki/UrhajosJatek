@@ -8,117 +8,103 @@ using System.Windows.Media.Imaging;
 
 namespace SpaceShooter
 {
-    public partial class GameCanvas : FrameworkElement
+    public class GameCanvas : FrameworkElement
     {
-        private const double PlayerWidth = 48;
-        private const double PlayerHeight = 56;
-        private const double PlayerSpeed = 420;
+        // =========================
+        // Beállítások
+        // =========================
 
-        private const int MaxStars = 110;
-        private const int MaxAsteroids = 10;
-        private const int MaxBullets = 15;
+        private double PlayerWidth = 48;
+        private double PlayerHeight = 56;
+        private double PlayerSpeed = 420;
 
-        private readonly Random _random = new Random();
-        private readonly GameEntities _entities = new GameEntities();
-        private readonly HashSet<Key> _keys = new HashSet<Key>();
+        private int MaxStars = 110;
+        private int MaxAsteroids = 10;
+        private int MaxBullets = 15;
 
-        private readonly SolidColorBrush _backgroundBrush =
-            new SolidColorBrush(Color.FromRgb(10, 5, 24));
+        // =========================
+        // Játékállapot
+        // =========================
 
-        private readonly Typeface _titleTypeface =
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
+        private Random random = new Random();
+        private GameEntities entities = new GameEntities();
+        private HashSet<Key> keys = new HashSet<Key>();
 
-        private readonly Typeface _textTypeface =
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        private GameState state = GameState.Intro;
 
-        private readonly SolidColorBrush _panelBrush =
-            new SolidColorBrush(Color.FromArgb(190, 12, 8, 30));
+        private double lastRenderTime;
+        private double time;
+        private bool renderingAttached;
 
-        private readonly Pen _panelPen = new Pen(
-            new SolidColorBrush(Color.FromArgb(220, 120, 90, 255)),
-            2);
+        private double playerX;
+        private double playerY;
+        private double playerHealth = 100;
+        private double shootCooldown;
+        private double spawnTimer;
+        private int score;
 
-        private readonly Pen _accentPen = new Pen(
-            new SolidColorBrush(Color.FromRgb(0, 230, 255)),
-            3);
+        private Rect playButton;
+        private Rect exitButton;
+        private Rect pauseResumeButton;
+        private Rect pauseExitButton;
+        private Rect gameOverMenuButton;
 
-        private readonly SolidColorBrush _selectedBrush =
-            new SolidColorBrush(Color.FromArgb(70, 0, 230, 255));
+        // =========================
+        // Színek, ecsetek, tollak
+        // =========================
 
-        private readonly SolidColorBrush _hoverBrush =
-            new SolidColorBrush(Color.FromArgb(40, 120, 90, 255));
+        private SolidColorBrush backgroundBrush = new SolidColorBrush(Color.FromRgb(10, 5, 24));
 
-        private readonly SolidColorBrush _bulletBrush = Brushes.Lime;
+        private Typeface titleTypeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
+        private Typeface textTypeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-        private readonly SolidColorBrush _asteroidBrush =
-            new SolidColorBrush(Color.FromRgb(74, 61, 54));
+        private SolidColorBrush panelBrush = new SolidColorBrush(Color.FromArgb(190, 12, 8, 30));
+        private Pen panelPen = new Pen(new SolidColorBrush(Color.FromArgb(220, 120, 90, 255)), 2);
+        private Pen accentPen = new Pen(new SolidColorBrush(Color.FromRgb(0, 230, 255)), 3);
 
-        private readonly Pen _asteroidPen = new Pen(
-            new SolidColorBrush(Color.FromRgb(48, 38, 32)),
-            3);
+        private SolidColorBrush selectedBrush = new SolidColorBrush(Color.FromArgb(70, 0, 230, 255));
+        private SolidColorBrush hoverBrush = new SolidColorBrush(Color.FromArgb(40, 120, 90, 255));
 
-        private readonly SolidColorBrush _starBrush1 =
-            new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+        private SolidColorBrush bulletBrush = Brushes.Lime;
 
-        private readonly SolidColorBrush _starBrush2 =
-            new SolidColorBrush(Color.FromArgb(130, 255, 255, 255));
+        private SolidColorBrush asteroidBrush = new SolidColorBrush(Color.FromRgb(74, 61, 54));
+        private Pen asteroidPen = new Pen(new SolidColorBrush(Color.FromRgb(48, 38, 32)), 3);
 
-        private readonly SolidColorBrush _starBrush3 =
-            new SolidColorBrush(Color.FromArgb(210, 255, 255, 255));
+        private SolidColorBrush starBrush1 = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+        private SolidColorBrush starBrush2 = new SolidColorBrush(Color.FromArgb(130, 255, 255, 255));
+        private SolidColorBrush starBrush3 = new SolidColorBrush(Color.FromArgb(210, 255, 255, 255));
 
-        private readonly FormattedText _introTitle;
-        private readonly FormattedText _introNames;
-        private readonly FormattedText _introPrompt;
+        // =========================
+        // Szövegek
+        // =========================
 
-        private readonly FormattedText _menuTitle;
-        private readonly FormattedText _menuPlay;
-        private readonly FormattedText _menuExit;
+        private FormattedText introTitle;
+        private FormattedText introNames;
+        private FormattedText introPrompt;
 
-        private readonly FormattedText _pauseTitle;
-        private readonly FormattedText _pauseResume;
-        private readonly FormattedText _pauseExit;
+        private FormattedText menuTitle;
+        private FormattedText menuPlay;
+        private FormattedText menuExit;
 
-        private ImageSource _shipImage;
-        private GameState _state = GameState.Intro;
-        private double _lastRenderTime;
-        private double _time;
-        private bool _renderingAttached;
+        private FormattedText pauseTitle;
+        private FormattedText pauseResume;
+        private FormattedText pauseExit;
 
-        private double _playerX;
-        private double _playerY;
-        private double _playerHealth = 100;
-        private double _shootCooldown;
-        private double _spawnTimer;
-        private int _score;
+        private FormattedText gameOverTitle;
+        private FormattedText gameOverScore;
+        private FormattedText gameOverMenu;
 
-        private Rect _playButton;
-        private Rect _exitButton;
-        private Rect _pauseResumeButton;
-        private Rect _pauseExitButton;
+        private ImageSource shipImage;
 
-        private FormattedText _hudText;
-        private int _lastHudHealth = -1;
-        private int _lastHudScore = -1;
-
+        // =========================
+        // Indítás
+        // =========================
         public GameCanvas()
         {
             Focusable = true;
             ClipToBounds = true;
 
-            RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.LowQuality);
-            RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
-
-            _introTitle = CreateText("A JÁTÉKOT KÉSZÍTETTE:", 28, Brushes.White, _textTypeface);
-            _introNames = CreateText("Bálint Vince & Rezák Kevin", 38, Brushes.Cyan, _titleTypeface);
-            _introPrompt = CreateText("NYOMJ LE EGY GOMBOT", 24, Brushes.White, _textTypeface);
-
-            _menuTitle = CreateText("SPACE SHOOTER", 72, Brushes.White, _titleTypeface);
-            _menuPlay = CreateText("JÁTÉK", 34, Brushes.White, _textTypeface);
-            _menuExit = CreateText("KILÉPÉS", 34, Brushes.White, _textTypeface);
-
-            _pauseTitle = CreateText("SZÜNET", 52, Brushes.White, _titleTypeface);
-            _pauseResume = CreateText("FOLYTATÁS", 30, Brushes.White, _textTypeface);
-            _pauseExit = CreateText("KILÉPÉS A MENÜBE", 30, Brushes.White, _textTypeface);
+            CreateTexts();
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
@@ -128,19 +114,31 @@ namespace SpaceShooter
             MouseLeftButtonDown += OnMouseLeftButtonDown;
             MouseMove += OnMouseMove;
         }
+        private void CreateTexts()
+        {
+            introTitle = CreateText("A JÁTÉKOT KÉSZÍTETTE:", 28, Brushes.White, textTypeface);
+            introNames = CreateText("Bálint Vince & Rezák Kevin", 38, Brushes.Cyan, titleTypeface);
+            introPrompt = CreateText("NYOMJ LE EGY GOMBOT", 24, Brushes.White, textTypeface);
 
+            menuTitle = CreateText("SPACE SHOOTER", 72, Brushes.White, titleTypeface);
+            menuPlay = CreateText("JÁTÉK", 34, Brushes.White, textTypeface);
+            menuExit = CreateText("KILÉPÉS", 34, Brushes.White, textTypeface);
+
+            pauseTitle = CreateText("SZÜNET", 52, Brushes.White, titleTypeface);
+            pauseResume = CreateText("FOLYTATÁS", 30, Brushes.White, textTypeface);
+            pauseExit = CreateText("KILÉPÉS A MENÜBE", 30, Brushes.White, textTypeface);
+
+            gameOverTitle = CreateText("JÁTÉK VÉGE", 64, Brushes.Red, titleTypeface);
+            gameOverScore = CreateText("PONT: 0", 36, Brushes.White, textTypeface);
+            gameOverMenu = CreateText("VISSZA A MENÜBE", 30, Brushes.White, textTypeface);
+        }
         private FormattedText CreateText(string text, double size, Brush brush, Typeface typeface)
         {
-            return new FormattedText(
-                text,
-                CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight,
-                typeface,
-                size,
-                brush,
-                1.0);
+            return new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, size, brush, 1.0);
         }
-
+        // =========================
+        // Események
+        // =========================
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             Focus();
@@ -148,221 +146,189 @@ namespace SpaceShooter
             CreateStars();
             StartRendering();
         }
-
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            if (_renderingAttached)
+            if (renderingAttached)
             {
                 CompositionTarget.Rendering -= OnRendering;
-                _renderingAttached = false;
+                renderingAttached = false;
             }
         }
-
         private void OnSizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (ActualWidth > 0 && ActualHeight > 0)
                 CreateStars();
         }
-
-        private void LoadShip()
-        {
-            try
-            {
-                BitmapImage image = new BitmapImage();
-                image.BeginInit();
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.UriSource = new Uri("pack://application:,,,/Assets/Ships/ship1.png", UriKind.Absolute);
-                image.DecodePixelWidth = 96;
-                image.EndInit();
-                image.Freeze();
-
-                _shipImage = image;
-            }
-            catch
-            {
-                _shipImage = null;
-            }
-        }
-
-        private void StartRendering()
-        {
-            if (_renderingAttached)
-                return;
-
-            _lastRenderTime = DateTime.Now.TimeOfDay.TotalSeconds;
-
-            CompositionTarget.Rendering += OnRendering;
-            _renderingAttached = true;
-        }
-
-        private void OnRendering(object sender, EventArgs e)
-        {
-            double now = DateTime.Now.TimeOfDay.TotalSeconds;
-            double dt = Math.Min(0.05, now - _lastRenderTime);
-            _lastRenderTime = now;
-
-            _time += dt;
-
-            Update(dt);
-            InvalidateVisual();
-        }
-
         private void OnMouseMove(object sender, MouseEventArgs e)
         {
             Point position = e.GetPosition(this);
 
-            if (_state == GameState.Menu)
-            {
-                if (_playButton.Contains(position) || _exitButton.Contains(position))
-                    Cursor = Cursors.Hand;
-                else
-                    Cursor = Cursors.Arrow;
-            }
-            else if (_state == GameState.Paused)
-            {
-                if (_pauseResumeButton.Contains(position) || _pauseExitButton.Contains(position))
-                    Cursor = Cursors.Hand;
-                else
-                    Cursor = Cursors.Arrow;
-            }
+            if (state == GameState.Menu)
+                Cursor = playButton.Contains(position) || exitButton.Contains(position) ? Cursors.Hand : Cursors.Arrow;
+            else if (state == GameState.Paused)
+                Cursor = pauseResumeButton.Contains(position) || pauseExitButton.Contains(position) ? Cursors.Hand : Cursors.Arrow;
+            else if (state == GameState.GameOver)
+                Cursor = gameOverMenuButton.Contains(position) ? Cursors.Hand : Cursors.Arrow;
             else
-            {
                 Cursor = Cursors.Arrow;
-            }
         }
-
         private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             Focus();
 
             Point position = e.GetPosition(this);
 
-            if (_state == GameState.Intro)
+            if (state == GameState.Intro)
             {
-                _state = GameState.Menu;
+                state = GameState.Menu;
                 return;
             }
 
-            if (_state == GameState.Menu)
+            if (state == GameState.Menu)
             {
-                if (_playButton.Contains(position))
-                    StartGame();
-                else if (_exitButton.Contains(position))
-                    Application.Current.Shutdown();
+                if (playButton.Contains(position)) StartGame();
+                else if (exitButton.Contains(position)) Application.Current.Shutdown();
 
                 return;
             }
 
-            if (_state == GameState.Paused)
+            if (state == GameState.Paused)
             {
-                if (_pauseResumeButton.Contains(position))
-                    _state = GameState.Playing;
-                else if (_pauseExitButton.Contains(position))
-                    ReturnToMenu();
+                if (pauseResumeButton.Contains(position)) state = GameState.Playing;
+                else if (pauseExitButton.Contains(position)) ReturnToMenu();
+
+                return;
             }
+
+            if (state == GameState.GameOver && gameOverMenuButton.Contains(position))
+                ReturnToMenu();
         }
-
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
-            if (_state == GameState.Intro)
+            if (state == GameState.Intro)
             {
-                _state = GameState.Menu;
+                state = GameState.Menu;
                 return;
             }
 
-            if (_state == GameState.Playing)
+            if (state == GameState.Playing)
             {
                 if (e.Key == Key.Escape)
                 {
-                    _state = GameState.Paused;
+                    state = GameState.Paused;
                     return;
                 }
 
-                _keys.Add(e.Key);
+                keys.Add(e.Key);
             }
         }
-
         private void OnKeyUp(object sender, KeyEventArgs e)
         {
-            _keys.Remove(e.Key);
+            keys.Remove(e.Key);
         }
-
+        // =========================
+        // Játék indítása
+        // =========================
         private void StartGame()
         {
-            _entities.Bullets.Clear();
-            _entities.Asteroids.Clear();
+            entities.Bullets.Clear();
+            entities.Asteroids.Clear();
 
-            _playerX = ActualWidth / 2 - PlayerWidth / 2;
-            _playerY = ActualHeight - 140;
-            _playerHealth = 100;
-            _shootCooldown = 0;
-            _spawnTimer = 0;
-            _score = 0;
+            playerX = ActualWidth / 2 - PlayerWidth / 2;
+            playerY = ActualHeight - 140;
+            playerHealth = 100;
+            shootCooldown = 0;
+            spawnTimer = 0;
+            score = 0;
 
-            _state = GameState.Playing;
+            state = GameState.Playing;
         }
-
         private void ReturnToMenu()
         {
-            _entities.Bullets.Clear();
-            _entities.Asteroids.Clear();
-            _state = GameState.Menu;
-        }
+            entities.Bullets.Clear();
+            entities.Asteroids.Clear();
 
+            state = GameState.Menu;
+        }
+        // =========================
+        // Háttér
+        // =========================
         private void CreateStars()
         {
-            _entities.Stars.Clear();
+            entities.Stars.Clear();
 
             for (int i = 0; i < MaxStars; i++)
             {
-                _entities.Stars.Add(new Star
+                entities.Stars.Add(new Star
                 {
-                    X = _random.NextDouble() * ActualWidth,
-                    Y = _random.NextDouble() * ActualHeight,
-                    Speed = 20 + _random.NextDouble() * 100,
-                    Size = 1 + _random.NextDouble() * 1.6,
-                    Opacity = _random.Next(3)
+                    X = random.NextDouble() * ActualWidth,
+                    Y = random.NextDouble() * ActualHeight,
+                    Speed = 20 + random.NextDouble() * 100,
+                    Size = 1 + random.NextDouble() * 1.6,
+                    Opacity = random.Next(3)
                 });
             }
         }
-
-        private void Update(double dt)
+        private void UpdateStars(double dt)
         {
-            foreach (Star star in _entities.Stars)
+            foreach (Star star in entities.Stars)
             {
                 star.Y += star.Speed * dt;
 
                 if (star.Y > ActualHeight)
                 {
                     star.Y = -4;
-                    star.X = _random.NextDouble() * ActualWidth;
+                    star.X = random.NextDouble() * ActualWidth;
                 }
             }
+        }
+        // =========================
+        // Játék frissítése
+        // =========================
+        private void StartRendering()
+        {
+            if (renderingAttached)
+                return;
 
-            if (_state != GameState.Playing)
+            lastRenderTime = DateTime.Now.TimeOfDay.TotalSeconds;
+
+            CompositionTarget.Rendering += OnRendering;
+            renderingAttached = true;
+        }
+        private void OnRendering(object sender, EventArgs e)
+        {
+            double now = DateTime.Now.TimeOfDay.TotalSeconds;
+            double dt = Math.Min(0.05, now - lastRenderTime);
+
+            lastRenderTime = now;
+            time += dt;
+
+            Update(dt);
+            InvalidateVisual();
+        }
+        private void Update(double dt)
+        {
+            UpdateStars(dt);
+
+            if (state != GameState.Playing)
                 return;
 
             UpdatePlayer(dt);
             UpdateBullets(dt);
             UpdateAsteroids(dt);
         }
-
+        // =========================
+        // Játékos
+        // =========================
         private void UpdatePlayer(double dt)
         {
             double dx = 0;
             double dy = 0;
 
-            if (IsPressed(Key.A, Key.Left))
-                dx--;
-
-            if (IsPressed(Key.D, Key.Right))
-                dx++;
-
-            if (IsPressed(Key.W, Key.Up))
-                dy--;
-
-            if (IsPressed(Key.S, Key.Down))
-                dy++;
+            if (keys.Contains(Key.A)) dx--;
+            if (keys.Contains(Key.D)) dx++;
+            if (keys.Contains(Key.W)) dy--;
+            if (keys.Contains(Key.S)) dy++;
 
             double length = Math.Sqrt(dx * dx + dy * dy);
 
@@ -372,129 +338,141 @@ namespace SpaceShooter
                 dy /= length;
             }
 
-            _playerX += dx * PlayerSpeed * dt;
-            _playerY += dy * PlayerSpeed * dt;
+            playerX += dx * PlayerSpeed * dt;
+            playerY += dy * PlayerSpeed * dt;
 
-            _playerX = Math.Max(10, Math.Min(ActualWidth - PlayerWidth - 10, _playerX));
-            _playerY = Math.Max(10, Math.Min(ActualHeight - PlayerHeight - 10, _playerY));
+            playerX = Math.Max(10, Math.Min(ActualWidth - PlayerWidth - 10, playerX));
+            playerY = Math.Max(10, Math.Min(ActualHeight - PlayerHeight - 10, playerY));
 
-            _shootCooldown -= dt;
+            shootCooldown -= dt;
 
-            if (_keys.Contains(Key.Space) &&
-                _shootCooldown <= 0 &&
-                _entities.Bullets.Count < MaxBullets)
-            {
-                _entities.Bullets.Add(new Bullet
-                {
-                    X = _playerX + PlayerWidth / 2,
-                    Y = _playerY,
-                    Speed = 900
-                });
-
-                _shootCooldown = 0.2;
-            }
+            if (keys.Contains(Key.Space) && shootCooldown <= 0 && entities.Bullets.Count < MaxBullets)
+                Shoot();
         }
-
-        private bool IsPressed(Key first, Key second)
+        // =========================
+        // Lövés
+        // =========================
+        private void Shoot()
         {
-            return _keys.Contains(first) || _keys.Contains(second);
-        }
+            entities.Bullets.Add(new Bullet
+            {
+                X = playerX + PlayerWidth / 2,
+                Y = playerY,
+                Speed = 900
+            });
 
+            shootCooldown = 0.2;
+        }
         private void UpdateBullets(double dt)
         {
-            for (int i = _entities.Bullets.Count - 1; i >= 0; i--)
+            for (int i = entities.Bullets.Count - 1; i >= 0; i--)
             {
-                Bullet bullet = _entities.Bullets[i];
+                Bullet bullet = entities.Bullets[i];
                 bullet.Y -= bullet.Speed * dt;
 
                 if (bullet.Y < -30)
                 {
-                    _entities.Bullets.RemoveAt(i);
+                    entities.Bullets.RemoveAt(i);
                     continue;
                 }
 
-                for (int j = _entities.Asteroids.Count - 1; j >= 0; j--)
+                CheckBulletHits(bullet, i);
+            }
+        }
+        private void CheckBulletHits(Bullet bullet, int bulletIndex)
+        {
+            for (int i = entities.Asteroids.Count - 1; i >= 0; i--)
+            {
+                Asteroid asteroid = entities.Asteroids[i];
+
+                if (Math.Abs(bullet.X - asteroid.X) < asteroid.Radius && Math.Abs(bullet.Y - asteroid.Y) < asteroid.Radius)
                 {
-                    Asteroid asteroid = _entities.Asteroids[j];
+                    asteroid.Health--;
 
-                    if (Math.Abs(bullet.X - asteroid.X) < asteroid.Radius &&
-                        Math.Abs(bullet.Y - asteroid.Y) < asteroid.Radius)
+                    if (asteroid.Health <= 0)
                     {
-                        asteroid.Health--;
-
-                        if (asteroid.Health <= 0)
-                        {
-                            _score += 50;
-                            _entities.Asteroids.RemoveAt(j);
-                        }
-
-                        _entities.Bullets.RemoveAt(i);
-                        break;
+                        score += 50;
+                        entities.Asteroids.RemoveAt(i);
                     }
+
+                    entities.Bullets.RemoveAt(bulletIndex);
+                    break;
                 }
             }
         }
-
+        // =========================
+        // Aszteroidák
+        // =========================
         private void UpdateAsteroids(double dt)
         {
-            _spawnTimer -= dt;
+            spawnTimer -= dt;
 
-            if (_spawnTimer <= 0 && _entities.Asteroids.Count < MaxAsteroids)
+            if (spawnTimer <= 0 && entities.Asteroids.Count < MaxAsteroids)
             {
-                double radius = _random.Next(22, 44);
-
-                Asteroid asteroid = new Asteroid
-                {
-                    X = radius + _random.NextDouble() * (ActualWidth - radius * 2),
-                    Y = -radius,
-                    Radius = radius,
-                    Speed = 130 + _random.NextDouble() * 130,
-                    Health = 1,
-                    Rotation = _random.NextDouble() * Math.PI * 2,
-                    RotationSpeed = (_random.NextDouble() - 0.5) * 2.5,
-                    Shape = CreateAsteroidShape(radius)
-                };
-
-                _entities.Asteroids.Add(asteroid);
-
-                _spawnTimer = 1.1;
+                CreateAsteroid();
+                spawnTimer = 1.1;
             }
 
-            for (int i = _entities.Asteroids.Count - 1; i >= 0; i--)
+            for (int i = entities.Asteroids.Count - 1; i >= 0; i--)
             {
-                Asteroid asteroid = _entities.Asteroids[i];
+                Asteroid asteroid = entities.Asteroids[i];
+
                 asteroid.Y += asteroid.Speed * dt;
                 asteroid.Rotation += asteroid.RotationSpeed * dt;
 
                 if (asteroid.Y - asteroid.Radius > ActualHeight)
                 {
-                    _entities.Asteroids.RemoveAt(i);
+                    entities.Asteroids.RemoveAt(i);
                     continue;
                 }
 
-                double dx = asteroid.X - (_playerX + PlayerWidth / 2);
-                double dy = asteroid.Y - (_playerY + PlayerHeight / 2);
+                CheckPlayerHit(asteroid, i);
+            }
+        }
+        private void CreateAsteroid()
+        {
+            double radius = random.Next(22, 44);
 
-                if (dx * dx + dy * dy < (asteroid.Radius + 20) * (asteroid.Radius + 20))
+            Asteroid asteroid = new Asteroid
+            {
+                X = radius + random.NextDouble() * (ActualWidth - radius * 2),
+                Y = -radius,
+                Radius = radius,
+                Speed = 130 + random.NextDouble() * 130,
+                Health = 1,
+                Rotation = random.NextDouble() * Math.PI * 2,
+                RotationSpeed = (random.NextDouble() - 0.5) * 2.5,
+                Shape = CreateAsteroidShape(radius)
+            };
+
+            entities.Asteroids.Add(asteroid);
+        }
+        private void CheckPlayerHit(Asteroid asteroid, int asteroidIndex)
+        {
+            double dx = asteroid.X - (playerX + PlayerWidth / 2);
+            double dy = asteroid.Y - (playerY + PlayerHeight / 2);
+
+            if (dx * dx + dy * dy < (asteroid.Radius + 20) * (asteroid.Radius + 20))
+            {
+                entities.Asteroids.RemoveAt(asteroidIndex);
+                playerHealth -= 20;
+
+                if (playerHealth <= 0)
                 {
-                    _entities.Asteroids.RemoveAt(i);
-                    _playerHealth -= 20;
+                    state = GameState.GameOver;
 
-                    if (_playerHealth <= 0)
-                        ReturnToMenu();
+                    gameOverScore = CreateText("PONT: " + score, 36, Brushes.White, textTypeface);
                 }
             }
         }
-
         private Geometry CreateAsteroidShape(double radius)
         {
-            int points = _random.Next(9, 14);
+            int points = random.Next(9, 14);
             StreamGeometry geometry = new StreamGeometry();
 
             using (StreamGeometryContext context = geometry.Open())
             {
-                Point firstPoint = PointAtAngle(0, radius);
-                context.BeginFigure(firstPoint, true, true);
+                context.BeginFigure(PointAtAngle(0, radius), true, true);
 
                 for (int i = 1; i < points; i++)
                 {
@@ -507,88 +485,108 @@ namespace SpaceShooter
 
             return geometry;
         }
-
         private Point PointAtAngle(double angle, double radius)
         {
-            double distance = radius * (0.72 + _random.NextDouble() * 0.34);
+            double distance = radius * (0.72 + random.NextDouble() * 0.34);
 
-            return new Point(
-                Math.Cos(angle) * distance,
-                Math.Sin(angle) * distance);
+            return new Point(Math.Cos(angle) * distance, Math.Sin(angle) * distance);
         }
 
+        // =========================
+        // Rajzolás
+        // =========================
         protected override void OnRender(DrawingContext dc)
         {
-            dc.DrawRectangle(
-                _backgroundBrush,
-                null,
-                new Rect(0, 0, ActualWidth, ActualHeight));
+            DrawBackground(dc);
+            DrawStars(dc);
 
-            foreach (Star star in _entities.Stars)
+            if (state == GameState.Intro)
             {
-                SolidColorBrush brush;
-
-                if (star.Opacity < 1)
-                    brush = _starBrush1;
-                else if (star.Opacity < 2)
-                    brush = _starBrush2;
-                else
-                    brush = _starBrush3;
-
-                dc.DrawRectangle(
-                    brush,
-                    null,
-                    new Rect(star.X, star.Y, star.Size, star.Size));
-            }
-
-            if (_state == GameState.Intro)
-            {
-                DrawCentered(_introTitle, ActualHeight / 2 - 55, dc);
-                DrawCentered(_introNames, ActualHeight / 2, dc);
-
-                if (Math.Sin(_time * 5) > 0)
-                    DrawCentered(_introPrompt, ActualHeight / 2 + 100, dc);
-
+                DrawIntro(dc);
                 return;
             }
 
-            if (_state == GameState.Menu)
+            if (state == GameState.Menu)
             {
                 DrawMenu(dc);
                 return;
             }
 
+            if (state == GameState.GameOver)
+            {
+                DrawGameOver(dc);
+                return;
+            }
+
             DrawShip(dc);
+            DrawBullets(dc);
+            DrawAsteroids(dc);
+            DrawHud(dc);
 
-            foreach (Bullet bullet in _entities.Bullets)
-                dc.DrawRectangle(_bulletBrush, null, new Rect(bullet.X - 2, bullet.Y, 4, 22));
+            if (state == GameState.Paused)
+                DrawPauseMenu(dc);
+        }
+        private void DrawBackground(DrawingContext dc)
+        {
+            dc.DrawRectangle(backgroundBrush, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        }
 
-            foreach (Asteroid asteroid in _entities.Asteroids)
+        private void DrawStars(DrawingContext dc)
+        {
+            foreach (Star star in entities.Stars)
+            {
+                SolidColorBrush brush;
+
+                if (star.Opacity < 1) brush = starBrush1;
+                else if (star.Opacity < 2) brush = starBrush2;
+                else brush = starBrush3;
+
+                dc.DrawRectangle(brush, null, new Rect(star.X, star.Y, star.Size, star.Size));
+            }
+        }
+        private void DrawShip(DrawingContext dc)
+        {
+            dc.DrawImage(shipImage, new Rect(playerX, playerY, PlayerWidth, PlayerHeight));
+        }
+
+        private void DrawBullets(DrawingContext dc)
+        {
+            foreach (Bullet bullet in entities.Bullets)
+                dc.DrawRectangle(bulletBrush, null, new Rect(bullet.X - 2, bullet.Y, 4, 22));
+        }
+
+        private void DrawAsteroids(DrawingContext dc)
+        {
+            foreach (Asteroid asteroid in entities.Asteroids)
             {
                 TransformGroup transform = new TransformGroup();
 
-                transform.Children.Add(new RotateTransform(
-                    asteroid.Rotation * 180 / Math.PI));
-
-                transform.Children.Add(new TranslateTransform(
-                    asteroid.X,
-                    asteroid.Y));
+                transform.Children.Add(new RotateTransform(asteroid.Rotation * 180 / Math.PI));
+                transform.Children.Add(new TranslateTransform(asteroid.X, asteroid.Y));
 
                 dc.PushTransform(transform);
-
-                dc.DrawGeometry(
-                    _asteroidBrush,
-                    _asteroidPen,
-                    asteroid.Shape);
-
+                dc.DrawGeometry(asteroidBrush, asteroidPen, asteroid.Shape);
                 dc.Pop();
             }
+        }
+        private void DrawHud(DrawingContext dc)
+        {
+            FormattedText hud = CreateText("ÉLET: " + (int)playerHealth + "   PONT: " + score, 22, Brushes.White, textTypeface);
 
-            UpdateHudText();
-            dc.DrawText(_hudText, new Point(20, 20));
+            dc.DrawText(hud, new Point(20, 20));
+        }
 
-            if (_state == GameState.Paused)
-                DrawPauseMenu(dc);
+        // =========================
+        // Menük
+        // =========================
+
+        private void DrawIntro(DrawingContext dc)
+        {
+            DrawCentered(introTitle, ActualHeight / 2 - 55, dc);
+            DrawCentered(introNames, ActualHeight / 2, dc);
+
+            if (Math.Sin(time * 5) > 0)
+                DrawCentered(introPrompt, ActualHeight / 2 + 100, dc);
         }
 
         private void DrawMenu(DrawingContext dc)
@@ -596,158 +594,106 @@ namespace SpaceShooter
             double panelWidth = Math.Min(640, ActualWidth * 0.7);
             double panelHeight = Math.Min(500, ActualHeight * 0.72);
 
-            double panelX = (ActualWidth - panelWidth) / 2;
-            double panelY = (ActualHeight - panelHeight) / 2;
+            Rect panel = new Rect((ActualWidth - panelWidth) / 2, (ActualHeight - panelHeight) / 2, panelWidth, panelHeight);
 
-            Rect panel = new Rect(panelX, panelY, panelWidth, panelHeight);
+            dc.DrawRectangle(panelBrush, panelPen, panel);
 
-            dc.DrawRectangle(_panelBrush, _panelPen, panel);
-
-            dc.DrawLine(
-                _accentPen,
-                new Point(panel.X + 35, panel.Y + 125),
-                new Point(panel.Right - 35, panel.Y + 125));
-
-            DrawCentered(_menuTitle, panel.Y + 40, dc);
+            dc.DrawLine(accentPen, new Point(panel.X + 35, panel.Y + 125), new Point(panel.Right - 35, panel.Y + 125));
+            DrawCentered(menuTitle, panel.Y + 40, dc);
 
             double buttonWidth = panelWidth - 130;
-            double buttonHeight = 80;
             double buttonX = panel.X + 65;
 
-            _playButton = new Rect(
-                buttonX,
-                panel.Y + 175,
-                buttonWidth,
-                buttonHeight);
-
-            _exitButton = new Rect(
-                buttonX,
-                panel.Y + 280,
-                buttonWidth,
-                buttonHeight);
+            playButton = new Rect(buttonX, panel.Y + 175, buttonWidth, 80);
+            exitButton = new Rect(buttonX, panel.Y + 280, buttonWidth, 80);
 
             Point mousePosition = Mouse.GetPosition(this);
 
-            DrawMenuButton(dc, _playButton, _menuPlay, _playButton.Contains(mousePosition));
-            DrawMenuButton(dc, _exitButton, _menuExit, _exitButton.Contains(mousePosition));
-
-        }
-
-        private void DrawMenuButton(DrawingContext dc, Rect bounds, FormattedText text, bool hovered)
-        {
-            dc.DrawRectangle(
-                hovered ? _selectedBrush : _hoverBrush,
-                _panelPen,
-                bounds);
-
-            if (hovered)
-            {
-                dc.DrawLine(
-                    _accentPen,
-                    new Point(bounds.X, bounds.Y),
-                    new Point(bounds.X + 28, bounds.Y));
-
-                dc.DrawLine(
-                    _accentPen,
-                    new Point(bounds.X, bounds.Bottom),
-                    new Point(bounds.X + 28, bounds.Bottom));
-
-                dc.DrawLine(
-                    _accentPen,
-                    new Point(bounds.Right, bounds.Y),
-                    new Point(bounds.Right - 28, bounds.Y));
-
-                dc.DrawLine(
-                    _accentPen,
-                    new Point(bounds.Right, bounds.Bottom),
-                    new Point(bounds.Right - 28, bounds.Bottom));
-            }
-
-            dc.DrawText(
-                text,
-                new Point(
-                    bounds.X + (bounds.Width - text.Width) / 2,
-                    bounds.Y + (bounds.Height - text.Height) / 2));
+            DrawMenuButton(dc, playButton, menuPlay, playButton.Contains(mousePosition));
+            DrawMenuButton(dc, exitButton, menuExit, exitButton.Contains(mousePosition));
         }
 
         private void DrawPauseMenu(DrawingContext dc)
         {
-            dc.DrawRectangle(
-                new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)),
-                null,
-                new Rect(0, 0, ActualWidth, ActualHeight));
+            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)), null, new Rect(0, 0, ActualWidth, ActualHeight));
 
             double panelWidth = Math.Min(540, ActualWidth * 0.7);
             double panelHeight = 340;
 
-            Rect panel = new Rect(
-                (ActualWidth - panelWidth) / 2,
-                (ActualHeight - panelHeight) / 2,
-                panelWidth,
-                panelHeight);
+            Rect panel = new Rect((ActualWidth - panelWidth) / 2, (ActualHeight - panelHeight) / 2, panelWidth, panelHeight);
 
-            dc.DrawRectangle(_panelBrush, _panelPen, panel);
+            dc.DrawRectangle(panelBrush, panelPen, panel);
 
-            DrawCentered(_pauseTitle, panel.Y + 30, dc);
+            DrawCentered(pauseTitle, panel.Y + 30, dc);
 
-            dc.DrawLine(
-                _accentPen,
-                new Point(panel.X + 40, panel.Y + 110),
-                new Point(panel.Right - 40, panel.Y + 110));
+            dc.DrawLine(accentPen, new Point(panel.X + 40, panel.Y + 110), new Point(panel.Right - 40, panel.Y + 110));
 
-            _pauseResumeButton = new Rect(
-                panel.X + 60,
-                panel.Y + 140,
-                panelWidth - 120,
-                66);
-
-            _pauseExitButton = new Rect(
-                panel.X + 60,
-                panel.Y + 225,
-                panelWidth - 120,
-                66);
+            pauseResumeButton = new Rect(panel.X + 60, panel.Y + 140, panelWidth - 120, 66);
+            pauseExitButton = new Rect(panel.X + 60, panel.Y + 225, panelWidth - 120, 66);
 
             Point mousePosition = Mouse.GetPosition(this);
 
-            DrawMenuButton(dc, _pauseResumeButton, _pauseResume, _pauseResumeButton.Contains(mousePosition));
-            DrawMenuButton(dc, _pauseExitButton, _pauseExit, _pauseExitButton.Contains(mousePosition));
-
+            DrawMenuButton(dc, pauseResumeButton, pauseResume, pauseResumeButton.Contains(mousePosition));
+            DrawMenuButton(dc, pauseExitButton, pauseExit, pauseExitButton.Contains(mousePosition));
         }
 
-        private void UpdateHudText()
+        private void DrawGameOver(DrawingContext dc)
         {
-            int health = (int)_playerHealth;
+            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)), null, new Rect(0, 0, ActualWidth, ActualHeight));
 
-            if (health == _lastHudHealth && _score == _lastHudScore && _hudText != null)
-                return;
+            double panelWidth = Math.Min(560, ActualWidth * 0.7);
+            double panelHeight = 380;
 
-            _lastHudHealth = health;
-            _lastHudScore = _score;
+            Rect panel = new Rect((ActualWidth - panelWidth) / 2, (ActualHeight - panelHeight) / 2, panelWidth, panelHeight);
 
-            _hudText = CreateText(
-                "ÉLET: " + health + "   PONT: " + _score,
-                22,
-                Brushes.White,
-                _textTypeface);
+            dc.DrawRectangle(panelBrush, panelPen, panel);
+
+            DrawCentered(gameOverTitle, panel.Y + 40, dc);
+            DrawCentered(gameOverScore, panel.Y + 140, dc);
+
+            gameOverMenuButton = new Rect(panel.X + 60, panel.Y + 230, panelWidth - 120, 70);
+
+            Point mousePosition = Mouse.GetPosition(this);
+
+            DrawMenuButton(dc, gameOverMenuButton, gameOverMenu, gameOverMenuButton.Contains(mousePosition));
         }
 
-        private void DrawShip(DrawingContext dc)
+        private void DrawMenuButton(DrawingContext dc, Rect bounds, FormattedText text, bool hovered)
         {
-            if (_shipImage != null)
+            dc.DrawRectangle(hovered ? selectedBrush : hoverBrush, panelPen, bounds);
+
+            if (hovered)
             {
-                dc.DrawImage(
-                    _shipImage,
-                    new Rect(_playerX, _playerY, PlayerWidth, PlayerHeight));
-
-                return;
+                dc.DrawLine(accentPen, new Point(bounds.X, bounds.Y), new Point(bounds.X + 28, bounds.Y));
+                dc.DrawLine(accentPen, new Point(bounds.X, bounds.Bottom), new Point(bounds.X + 28, bounds.Bottom));
+                dc.DrawLine(accentPen, new Point(bounds.Right, bounds.Y), new Point(bounds.Right - 28, bounds.Y));
+                dc.DrawLine(accentPen, new Point(bounds.Right, bounds.Bottom), new Point(bounds.Right - 28, bounds.Bottom));
             }
 
-            dc.DrawRectangle(Brushes.Cyan, null, new Rect(_playerX, _playerY, PlayerWidth, PlayerHeight));
+            dc.DrawText(text, new Point(bounds.X + (bounds.Width - text.Width) / 2, bounds.Y + (bounds.Height - text.Height) / 2));
         }
 
         private void DrawCentered(FormattedText text, double y, DrawingContext dc)
         {
             dc.DrawText(text, new Point((ActualWidth - text.Width) / 2, y));
+        }
+
+        // =========================
+        // Hajó betöltése
+        // =========================
+
+        private void LoadShip()
+        {
+            BitmapImage image = new BitmapImage();
+
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri("pack://application:,,,/Assets/Ships/ship1.png");
+            image.DecodePixelWidth = 96;
+            image.EndInit();
+            image.Freeze();
+
+            shipImage = image;
         }
     }
 }
