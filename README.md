@@ -4,13 +4,14 @@ Egy klasszikus árkád hangulatú, 2D felülnézetes **Space Shooter** játék C
 
 ---
 
-## ✨ Főbb funkciók
+## 👥 Munkamegosztás
 
-* **Sima, akadásmentes renderelés:** Közvetlen `DrawingContext` alapú rajzolás `CompositionTarget.Rendering` ciklusra építve, fixált delta-idő (`dt`) számítással
-* **Dinamikus csillagmező:** 110 különböző sebességű, méretű és fényerejű csillagból álló parallax-hatású háttér
-* **Procedurális aszteroidák:** Minden egyes aszteroida egyedi, 9–13 csúcsú poligon formát (`StreamGeometry`) és véletlenszerű forgási sebességet kap
-* **Teljes menürendszer:** Animált intró képernyő, főmenü, szünet (Pause) menü és Game Over képernyő egyedi, lebegésre (hover) reagáló neon-cián dizájnnal
-* **Reszponzív játékmenet:** Átlós mozgásnormalizálás, lövés-visszatöltési idő (cooldown) és HUD kijelző az aktuális életerő és pontszám követésére
+* **Bálint Vince**
+  * Vizuális megjelenés és kinézet kialakítása
+  * Űrhajóval kapcsolatos elemek (megjelenítés, mozgás és fegyverrendszer)
+* **Rezák Kevin**
+  * Aszteroidák (generálás, mozgás, forgás és ütközéslogika)
+  * A játék többi fontos rendszerének és mechanikájának megvalósítása
 
 ---
 
@@ -39,7 +40,7 @@ Egy klasszikus árkád hangulatú, 2D felülnézetes **Space Shooter** játék C
 * **Nyelv:** C#
 * **Keretrendszer:** .NET / WPF (Windows Presentation Foundation)
 * **Főbb osztályok:**
-  * `GameCanvas.cs` – A teljes játékciklus, ütközésvizsgálat (AABB és sugáralapú detektálás), beviteli kezelés és a `DrawingContext` alapú grafikai megjelenítés
+  * `GameCanvas.cs` – A teljes játékciklus, ütközésvizsgálat, beviteli kezelés és a `DrawingContext` alapú grafikai megjelenítés
   * `GameEntities.cs` – Az entitások (`Bullet`, `Asteroid`, `Star`) és a játékállapotok (`GameState`) adatmodelljei
 
 ---
